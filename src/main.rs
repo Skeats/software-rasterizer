@@ -1,17 +1,22 @@
-use std::{vec};
+use std::vec;
 
-use nalgebra::{Point3, Rotation3, Transform, Transform3, Vector2, Vector3};
+use nalgebra::{Point3, Rotation3, Transform3, Vector2, Vector3};
 use tobj::LoadOptions;
 
 fn main() {
     let mut render_target = RenderTarget::new(1280f32, 720f32);
 
-    let cube = &tobj::load_obj("model/cube.obj", &LoadOptions {
-        single_index: false,
-        triangulate: true,
-        ignore_points: true,
-        ignore_lines: true,
-    }).expect("Error opening obj").0[0]; // Fully unwraps the entire LoadResult into a single cube
+    let cube = &tobj::load_obj(
+        "model/cube.obj",
+        &LoadOptions {
+            single_index: false,
+            triangulate: true,
+            ignore_points: true,
+            ignore_lines: true,
+        },
+    )
+    .expect("Error opening obj")
+    .0[0]; // Fully unwraps the entire LoadResult into a single cube
 
     let mut points: Vec<Vertex> = vec![];
     let mut colors: Vec<bmp::Pixel> = vec![];
@@ -27,7 +32,11 @@ fn main() {
             points.push(Vertex::new(x, y, z));
         }
 
-        colors.push(bmp::Pixel::new(rand::random(), rand::random(), rand::random()));
+        colors.push(bmp::Pixel::new(
+            rand::random(),
+            rand::random(),
+            rand::random(),
+        ));
     }
 
     let mut model = Model::new(points, colors);
@@ -35,8 +44,13 @@ fn main() {
     for frame in 0..100 {
         let rotation = Rotation3::from_euler_angles(0.03f32, 0.03f32, 0.03f32);
         model.transform *= rotation;
-        render(&model, &mut render_target, &format!("img/image-{}.bmp", frame));
+        render(
+            &model,
+            &mut render_target,
+            &format!("img/image-{}.bmp", frame),
+        );
         render_target.clear();
+        println!("Frame {}, completed", frame);
     }
 }
 
@@ -55,9 +69,9 @@ fn render(model: &Model, target: &mut RenderTarget, file: &str) {
         let block_start_y = miy.clamp(0f32, target.height - 1f32) as u32;
         let block_end_x = max.ceil().clamp(0f32, target.width - 1f32) as u32;
         let block_end_y = may.ceil().clamp(0f32, target.height - 1f32) as u32;
-    
+
         for y in block_start_y..=block_end_y {
-            for  x in block_start_x..block_end_x {
+            for x in block_start_x..block_end_x {
                 if Model::is_point_in_triangle(&[a, b, c], &Vertex::new(x as f32, y as f32, 0f32)) {
                     target.buffer.set_pixel(x, y, model.colors[i]);
                 }
@@ -120,9 +134,15 @@ impl Vertex {
         let screen_height = 5f32;
         let pixels_per_world_unit = size.1 / screen_height;
 
-        let pixel_offset = (world_vert.x * pixels_per_world_unit, world_vert.y * pixels_per_world_unit);
-        let new_size = (size.0 / 2f32 + pixel_offset.0, size.1 / 2f32 + pixel_offset.1);
-        
+        let pixel_offset = (
+            world_vert.x * pixels_per_world_unit,
+            world_vert.y * pixels_per_world_unit,
+        );
+        let new_size = (
+            size.0 / 2f32 + pixel_offset.0,
+            size.1 / 2f32 + pixel_offset.1,
+        );
+
         Vertex::new(new_size.0, new_size.1, 0f32)
     }
 }
@@ -132,7 +152,7 @@ impl From<Vector3<f32>> for Vertex {
         Self {
             x: value.x,
             y: value.y,
-            z: value.z
+            z: value.z,
         }
     }
 }
@@ -179,7 +199,7 @@ impl RenderTarget {
 
 // impl Transform {
 //     pub fn to_world_point(&self, pt: &Vertex) -> Vertex {
-        
+
 //         let (ihat, jhat, khat) = self.get_basis_vectors();
 //         Transform::transform_vector(ihat, jhat, khat, pt)
 //     }
